@@ -1,4 +1,3 @@
-
 <?php
 
 session_start();
@@ -23,6 +22,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt->bind_result($id, $fullname, $hashed_password);
 
     if ($stmt->fetch() && password_verify($password, $hashed_password)) {
+
+        session_regenerate_id(true);
 
         $_SESSION["user_id"] = $id;
         $_SESSION["fullname"] = $fullname;

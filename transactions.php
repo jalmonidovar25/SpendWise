@@ -8,6 +8,7 @@ if (!isset($_SESSION["user_id"])) {
 }
 
 require_once "db.php";
+require_once "csrf.php";
 
 $user_id = $_SESSION["user_id"];
 $message = "";
@@ -15,6 +16,8 @@ $edit_transaction = null;
 
 // Add, update, or delete a transaction
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    verify_csrf_token();
 
     $action = $_POST["action"] ?? "";
 
@@ -65,13 +68,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         ) {
             $message = "Please complete all fields.";
 
+        } elseif (strlen($description) > 150) {
+            $message = "Description is too long.";
+
         } elseif (!in_array($category, $valid_categories)) {
             $message = "Please select a valid category.";
 
         } elseif (!in_array($type, ["income", "expense"])) {
             $message = "Please select a valid transaction type.";
 
-        } elseif (!is_numeric($amount) || $amount <= 0) {
+        } elseif (!is_numeric($amount) || $amount < 0.01 || $amount > 99999999.99) {
             $message = "Please enter a valid amount.";
 
         } elseif (!$date_check || $date_check->format("Y-m-d") != $date) {
@@ -376,6 +382,7 @@ $result = $stmt->get_result();
             <?php } ?>
 
             <form action="transactions.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token()); ?>">
 
                 <input
                     type="hidden"
@@ -559,6 +566,7 @@ $result = $stmt->get_result();
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this transaction?');"
                                     >
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token()); ?>">
                                         <input type="hidden" name="action" value="delete">
 
                                         <input

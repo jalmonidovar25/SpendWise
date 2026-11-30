@@ -8,6 +8,7 @@ if (!isset($_SESSION["user_id"])) {
 }
 
 require_once "db.php";
+require_once "csrf.php";
 
 $user_id = $_SESSION["user_id"];
 $message = "";
@@ -31,6 +32,8 @@ if (!preg_match("/^\d{4}-(0[1-9]|1[0-2])$/", $selected_month)) {
 
 // Add, update, or delete a budget
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    verify_csrf_token();
 
     $action = $_POST["action"] ?? "";
     $category = $_POST["category"] ?? "";
@@ -463,6 +466,7 @@ $total_spent = 0;
             <?php } ?>
 
             <form action="budget.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token()); ?>">
 
                 <input
                     type="hidden"
@@ -607,6 +611,7 @@ $total_spent = 0;
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this budget?');"
                                     >
+                                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token()); ?>">
                                         <input type="hidden" name="action" value="delete">
 
                                         <input

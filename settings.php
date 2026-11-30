@@ -8,6 +8,7 @@ if (!isset($_SESSION["user_id"])) {
 }
 
 require_once "db.php";
+require_once "csrf.php";
 
 $user_id = $_SESSION["user_id"];
 $message = "";
@@ -32,15 +33,22 @@ if (!$user) {
 // Update account information or change password
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
+    verify_csrf_token();
+
     $action = $_POST["action"] ?? "";
 
     if ($action == "update_profile") {
 
         $fullname = trim($_POST["fullname"] ?? "");
         $email = trim($_POST["email"] ?? "");
+        $current_password = $_POST["profile_password"] ?? "";
 
         if ($fullname == "" || $email == "") {
             $message = "Please complete all fields.";
+            $message_type = "error";
+
+        } elseif ($email !== $user["email"] && (!is_string($current_password) || !password_verify($current_password, $user["password"]))) {
+            $message = "Enter your correct current password to change your email.";
             $message_type = "error";
 
         } elseif (strlen($fullname) > 100 || strlen($email) > 150) {
@@ -130,6 +138,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt->bind_param("si", $hashed_password, $user_id);
 
             if ($stmt->execute()) {
+                session_regenerate_id(true);
                 $message = "Password changed successfully!";
                 $message_type = "success";
             } else {
@@ -312,6 +321,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </p>
 
             <form action="settings.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token()); ?>">
 
                 <input type="hidden" name="action" value="update_profile">
 
@@ -339,6 +349,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     >
                 </div>
 
+                <div class="form-group">
+                    <label>Current Password (required when changing email)</label>
+                    <input type="password" name="profile_password" autocomplete="current-password">
+                </div>
+
                 <button type="submit">Save Changes</button>
 
             </form>
@@ -352,6 +367,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </p>
 
             <form action="settings.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token()); ?>">
 
                 <input type="hidden" name="action" value="change_password">
 
